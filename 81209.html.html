@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>吸血鬼與獵人模擬</title>
+    <style>
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(5, 40px);
+            margin: 20px;
+        }
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .vampire {
+            background-color: rgba(255, 0, 0, 0.2);
+        }
+        .hunter {
+            background-color: rgba(0, 255, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <h1>吸血鬼與獵人模擬</h1>
+    <div>
+        <label for="size">盤面大小(N*N): </label>
+        <input type="number" id="size" value="5" min="1" max="20">
+        <button id="initialize">初始化</button>
+    </div>
+    <div id="grid"></div>
+    <button id="vampireBtn">擴展吸血鬼</button>
+    <button id="hunterBtn">擴展獵人</button>
+
+    <script>
+        let grid = [];
+        let H, W;
+
+        function initializeGrid(size) {
+            H = size;
+            W = size;
+            grid = Array.from({ length: H }, () => Array(W).fill(0));
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const gridElement = document.getElementById('grid');
+            gridElement.innerHTML = '';
+            for (let i = 0; i < H; i++) {
+                for (let j = 0; j < W; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.onclick = () => setInitialPosition(i, j);
+                    if (grid[i][j] === -1) {
+                        cell.classList.add('vampire');
+                        cell.innerText = 'V';
+                    } else if (grid[i][j] === 1) {
+                        cell.classList.add('hunter');
+                        cell.innerText = 'H';
+                    }
+                 
