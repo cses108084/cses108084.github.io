@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>o711 裝飲料水位變化模擬器</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f8ff; }
+        .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px; }
+        .input-group { margin-bottom: 10px; }
+        label { display: inline-block; width: 150px; }
+        input { width: 60px; }
+        #cup-container { margin: 30px 0; }
+        .stats { background: #e9ecef; padding: 15px; border-radius: 5px; width: 100%; box-sizing: border-box; }
+        button { padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:disabled { background: #ccc; }
+        .log { margin-top: 10px; color: #555; font-size: 0.9em; }
+        .highlight { font-weight: bold; color: #d9534f; }
+    </style>
+</head>
+<body>
+
+    <h1>裝飲料水位變化模擬</h1>
+
+    <div class="container">
+        <div class="input-group">
+            <label>下段寬與高 (w1, h1):</label>
+            <input type="number" id="w1" value="10"> × <input type="number" id="h1" value="10">
+        </div>
+        <div class="input-group">
+            <label>上段寬與高 (w2, h2):</label>
+            <input type="number" id="w2" value="5"> × <input type="number" id="h2" value="10">
+        </div>
+        <div class="input-group">
+            <label>倒入次數 (n):</label>
+            <input type="number" id="n_count" value="3">
+        </div>
+        <div class="input-group">
+            <label>每次倒入量 (v):</label>
+            <input type="text" id="v_list" value="200, 300, 100" style="width: 150px;">
+            <small>(用逗號隔開)</small>
+        </div>
+        <button onclick="resetApp()">初始化杯子</button>
+        <button id="pour-btn" onclick="pourStep()" disabled>倒入飲料 (一步步來)</button>
+
+        <div id="cup-container">
+            <!-- SVG 會在此繪製 -->
+        </div>
+
+        <div class="stats">
+            <div>當前總高度: <span id="curr-h">0</span> cm</div>
+            <div>本次上升高度: <span id="delta-h">0</span> cm</div>
+            <div class="highlight">最大上升高度: <span id="max-delta-h">0</span> cm</div>
+            <div class="log" id="log-box"></div>
+        </div>
+    </div>
+
+    <script>
+        let w1, w2, h1, h2, n, volumes = [];
+        let currentStep = 0;
+        let currentVolume = 0;
+        let currentHeight = 0;
+        let maxDelta = 0;
+
+        function getHeightFromVolume(vol) {
+            const v1_limit = w1 * w1 * h1;
+            const v2_limit = w2 * w2 * h2;
+            const total_limit = v1_limit + v2_limit;
+            
+            let actualVol = Math.min(vol, total_limit);
+            
+            if (actualVol <= v1_limit) {
+                return actualVol / (w1 * w1);
+            } else {
+                return h1 + (actualVol - v1_limit) / (w2 * w2);
+            }
+        }
+
+        function resetApp() {
+            w1 = parseFloat(document.getElementById('w1').value);
+            h1 = parseFloat(document.getElementById('h1').value);
+            w2 = parseFloat(document.getElementById('w2').value);
+            h2 = parseFloat(document.getElementById('h2').value);
+            n = parseInt(document.getElementById('n_count').value);
+            volumes = document.getElementById('v_list').value.split(',').map(v => parseFloat(v.trim()));
+
+            currentStep = 0;
+            currentVolume = 0;
+            currentHeight = 0;
+            maxDelta = 0;
+
+            document.getElementById('curr-h').innerText = "0";
+            document.getElementById('delta-h').innerText = "0";
+            document.getElementById('max-delta-h').innerText = "0";
+            document.getElementById('log-box').innerHTML = "杯子已重置。";
+            document.getElementById('pour-btn').disabled = false;
+
+            drawCup();
+        }
+
+        function drawCup() {
+            const scale = 10; // 繪圖比例
+            const svgWidth = Math.max(w1, w2) * scale + 40;
+            const svgHeight = (h1 + h2) * scale + 20;
+            const centerX = svgWidth / 2;
+
+            // 計算水的高度
+            let waterH = currentHeight * scale;
+
+            let html = `<svg width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">`;
+            
+            // 繪製水 (藍色部分)
+            if (currentHeight > 0) {
+                if (currentHeight <= h1) {
+                    // 只在下層
+                    html += `<rect x="${centerX - (w1*scale/2)}" y="${svgHeight - 10 - waterH}" width="${w1*scale}" height="${waterH}" fill="#3498db" />`;
+                } else {
+                    // 填滿下層
+                    html += `<rect x="${centerX - (w1*scale/2)}" y="${svgHeight - 10 - h1*scale}" width="${w1*scale}" height="${h1*scale}" fill="#3498db" />`;
+                    // 填充上層部分
+                    let upperWaterH = (currentHeight - h1) * scale;
+                    html += `<rect x="${centerX - (w2*scale/2)}" y="${svgHeight - 10 - h1*scale - upperWaterH}" width="${w2*scale}" height="${upperWaterH}" fill="#3498db" />`;
+                }
+            }
+
+            // 繪製杯子輪廓 (黑線)
+            // 下長方體
+            html += `<rect x="${centerX - (w1*scale/2)}" y="${svgHeight - 10 - h1*scale}" width="${w1*scale}" height="${h1*scale}" fill="none" stroke="black" stroke-width="2" />`;
+            // 上長方體
+            html += `<rect x="${centerX - (w2*scale/2)}" y="${svgHeight - 10 - (h1+h2)*scale}" width="${w2*scale}" height="${h2*scale}" fill="none" stroke="black" stroke-width="2" />`;
+            
+            html += `</svg>`;
+            document.getElementById('cup-container').innerHTML = html;
+        }
+
+        function pourStep() {
+            if (currentStep >= n || currentStep >= volumes.length) {
+                document.getElementById('log-box').innerHTML += "<br>所有倒水程序已完成。";
+                document.getElementById('pour-btn').disabled = true;
+                return;
+            }
+
+            let v = volumes[currentStep];
+            let oldH = currentHeight;
+            currentVolume += v;
+            
+            // 計算新高度，不超過杯子總高 [1]
+            let newH = getHeightFromVolume(currentVolume);
+            let delta = newH - oldH;
+
+            currentHeight = newH;
+            if (delta > maxDelta) maxDelta = delta;
+
+            // 更新顯示
+            document.getElementById('curr-h').innerText = currentHeight.toFixed(2);
+            document.getElementById('delta-h').innerText = delta.toFixed(2);
+            document.getElementById('max-delta-h').innerText = maxDelta.toFixed(2);
+            document.getElementById('log-box').innerHTML += `<br>第 ${currentStep+1} 次倒入 ${v} cm³，上升 ${delta.toFixed(2)} cm`;
+
+            drawCup();
+            currentStep++;
+
+            if (currentStep >= n) {
+                document.getElementById('pour-btn').disabled = true;
+            }
+        }
+    </script>
+</body>
+</html>
