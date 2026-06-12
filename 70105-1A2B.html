@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🪘 非洲部落密碼：1A2B 猜數字 🪘</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Microsoft JhengHei", sans-serif;
+        background: linear-gradient(to bottom, #f4a261, #e9c46a, #fefae0);
+        text-align: center;
+        color: #5c3d2e;
+    }
+
+    header {
+        background-color: rgba(111, 78, 55, 0.9);
+        color: white;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+        margin: 0;
+    }
+
+    .subtitle {
+        margin-top: 10px;
+        font-size: 18px;
+    }
+
+    .container {
+        max-width: 650px;
+        margin: 30px auto;
+        background: rgba(255,255,255,0.95);
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .status {
+        display: flex;
+        justify-content: space-around;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+
+    input {
+        padding: 12px;
+        font-size: 20px;
+        width: 160px;
+        text-align: center;
+        border: 3px solid #d4a373;
+        border-radius: 10px;
+        letter-spacing: 5px;
+    }
+
+    button {
+        margin: 10px 5px;
+        padding: 12px 20px;
+        font-size: 16px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        color: white;
+        transition: 0.3s;
+    }
+
+    #guessBtn {
+        background-color: #e76f51;
+    }
+
+    #guessBtn:hover {
+        background-color: #d8573c;
+    }
+
+    #restartBtn {
+        background-color: #2a9d8f;
+    }
+
+    #restartBtn:hover {
+        background-color: #23867a;
+    }
+
+    .message {
+        margin: 20px 0;
+        font-size: 20px;
+        font-weight: bold;
+        min-height: 30px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th {
+        background-color: #6f4e37;
+        color: white;
+        padding: 10px;
+    }
+
+    td {
+        border: 1px solid #ddd;
+        padding: 10px;
+    }
+
+    tr:nth-child(even) {
+        background-color: #fff8e7;
+    }
+
+    .achievement {
+        margin-top: 20px;
+        font-size: 18px;
+        color: #2a9d8f;
+        font-weight: bold;
+    }
+
+    footer {
+        margin: 30px 0;
+        color: #6f4e37;
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🪘 非洲部落密碼：1A2B 猜數字 🪘</h1>
+    <div class="subtitle">
+        破解長老留下的神秘數字符文！
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="status">
+        <div>🥁 次數：<span id="attempts">0</span></div>
+        <div>⏱️ 時間：<span id="timer">0</span> 秒</div>
+    </div>
+
+    <input type="text" id="guessInput" maxlength="4" placeholder="輸入4位數">
+
+    <br>
+
+    <button id="guessBtn">開始猜測</button>
+    <button id="restartBtn">重新開始</button>
+
+    <div class="message" id="message">
+        長老正在等待你的挑戰……
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>回合</th>
+                <th>猜測</th>
+                <th>結果</th>
+            </tr>
+        </thead>
+
+        <tbody id="history">
+        </tbody>
+    </table>
+
+    <div class="achievement" id="achievement"></div>
+
+</div>
+
+<footer>
+    本遊戲以非洲草原與部落藝術元素為靈感，呈現文化多樣性的美。
+</footer>
+
+<script>
+    let answer = "";
+    let attempts = 0;
+    let timer = 0;
+    let timerInterval;
+
+    function generateAnswer() {
+        let numbers = "0123456789".split("");
+
+        for (let i = numbers.length - 1; i > 0; i--) {
+            let j = Math.floor(Math.random() * (i + 1));
+            [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+        }
+
+        return numbers.slice(0, 4).join("");
+    }
+
+    function startGame() {
+        answer = generateAnswer();
+
+        attempts = 0;
+        timer = 0;
+
+        document.getElementById("attempts").textContent = attempts;
+        document.getElementById("timer").textContent = timer;
+
+        document.getElementById("history").innerHTML = "";
+        document.getElementById("message").textContent =
+            "長老正在等待你的挑戰……";
+
+        document.getElementById("achievement").textContent = "";
+
+        clearInterval(timerInterval);
+
+        timerInterval = setInterval(() => {
+            timer++;
+            document.getElementById("timer").textContent = timer;
+        }, 1000);
+
+        console.log("答案：", answer);
+    }
+
+    function checkGuess() {
+        const input = document.getElementById("guessInput");
+        const guess = input.value.trim();
+
+        if (!/^\d{4}$/.test(guess)) {
+            alert("請輸入 4 位數字！");
+            return;
+        }
+
+        if (new Set(guess).size !== 4) {
+            alert("數字不可重複！");
+            return;
+        }
+
+        attempts++;
+
+        document.getElementById("attempts").textContent = attempts;
+
+        let A = 0;
+        let B = 0;
+
+        for (let i = 0; i < 4; i++) {
+            if (guess[i] === answer[i]) {
+                A++;
+            } else if (answer.includes(guess[i])) {
+                B++;
+            }
+        }
+
+        const row = `
+            <tr>
+                <td>${attempts}</td>
+                <td>${guess}</td>
+                <td>${A}A${B}B</td>
+            </tr>
+        `;
+
+        document.getElementById("history")
+            .insertAdjacentHTML("beforeend", row);
+
+        if (A === 4) {
+
+            clearInterval(timerInterval);
+
+            let title = "";
+
+            if (attempts <= 5) {
+                title = "🏹 傳奇長老";
+            }
+            else if (attempts <= 7) {
+                title = "🌟 部落智者";
+            }
+            else {
+                title = "🪶 草原新手";
+            }
+
+            document.getElementById("message").textContent =
+                "🎉 恭喜！你破解了長老的數字符文！";
+
+            document.getElementById("achievement").textContent =
+                `獲得成就：${title}`;
+
+        } else {
+
+            if (attempts % 3 === 0) {
+
+                let correct = 0;
+
+                for (let i = 0; i < 4; i++) {
+                    if (guess[i] === answer[i]) {
+                        correct++;
+                    }
+                }
+
+                document.getElementById("message").textContent =
+                    `🔥 長老提示：目前有 ${correct} 個數字位置正確。`;
+
+            } else {
+
+                document.getElementById("message").textContent =
+                    "🥁 鼓聲提醒你，再仔細思考。";
+            }
+        }
+
+        input.value = "";
+        input.focus();
+    }
+
+    document.getElementById("guessBtn")
+        .addEventListener("click", checkGuess);
+
+    document.getElementById("restartBtn")
+        .addEventListener("click", startGame);
+
+    document.getElementById("guessInput")
+        .addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                checkGuess();
+            }
+        });
+
+    startGame();
+</script>
+
+</body>
+</html>
